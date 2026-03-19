@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Invoice - {{ bill_no }}</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* BASE STYLES */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #e9ecef; margin: 0; padding: 20px; }
+        
+        /* TOP CONTROL BAR (Print & PDF Buttons) */
+        .control-bar { 
+            background: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex; justify-content: center; gap: 15px; margin-bottom: 30px;
+        }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; font-size: 15px; font-weight: bold; cursor: pointer; color: white; transition: 0.3s; }
+        .btn-thermal { background: #f39c12; } .btn-thermal:hover { background: #e67e22; }
+        .btn-a4 { background: #3498db; } .btn-a4:hover { background: #2980b9; }
+        .btn-pdf { background: #e74c3c; } .btn-pdf:hover { background: #c0392b; }
+        .btn-back { background: #2c3e50; } .btn-back:hover { background: #1a252f; }
+
+        /* =========================================
+           A4 INVOICE DESIGN
+        ========================================= */
+        #a4-bill { 
+            background: #fff; max-width: 800px; margin: auto; padding: 40px; 
+            border-radius: 4px; box-shadow: 0 0 15px rgba(0,0,0,0.1); color: #2c3e50;
+            display: none; /* Default hidden */
+        }
+        .a4-header { display: flex; justify-content: space-between; border-bottom: 2px solid #34495e; padding-bottom: 15px; margin-bottom: 20px; }
+        .a4-header h1 { margin: 0; color: #e74c3c; font-size: 32px; font-weight: 900; }
+        .a4-info { display: flex; justify-content: space-between; background: #f8f9fa; padding: 15px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 20px; font-size: 14px; }
+        .a4-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+        .a4-table th, .a4-table td { padding: 10px; border: 1px solid #ddd; text-align: center; }
+        .a4-table th { background: #34495e; color: white; }
+        .a4-table td:nth-child(2) { text-align: left; }
+        .a4-total { width: 300px; font-size: 16px; }
+        .a4-total table { width: 100%; }
+        .a4-total td { padding: 8px; text-align: right; }
+        .a4-grand { font-size: 22px; font-weight: bold; color: #e74c3c; border-top: 2px solid #34495e; }
+
+        /* =========================================
+           THERMAL RECEIPT (80mm) DESIGN
+        ========================================= */
+        #thermal-bill {
+            background: white; width: 80mm; margin: auto; padding: 10px;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; color: #000;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+            display: none; /* Default hidden */
+        }
+        .th-center { text-align: center; }
+        .th-header h2 { margin: 5px 0; font-size: 18px; text-transform: uppercase; }
+        .th-header p { margin: 2px 0; font-size: 11px; }
+        .th-divider { border-top: 1px dashed #000; margin: 8px 0; }
+        .th-info { font-size: 11px; line-height: 1.4; }
+        .th-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .th-table th { border-top: 1px dashed #000; border-bottom: 1px dashed #000; text-align: left; padding: 5px 0; }
+        .th-table td { padding: 5px 0; vertical-align: top; }
+        .th-right { text-align: right; }
+        .th-total { font-size: 15px; font-weight: bold; border-top: 1px dashed #000; border-bottom: 1px dashed #000; }
+        .th-total td { padding: 8px 0; }
+
+        /* PRINT SETTINGS */
+        @media print {
+            body { background: white; padding: 0; }
+            .control-bar { display: none !important; }
+            #a4-bill { box-shadow: none; padding: 0; margin: 0; max-width: 100%; }
+            #thermal-bill { box-shadow: none; margin: 0; padding: 0; }
+            .a4-table th { background: #e9ecef !important; color: #000 !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="control-bar">
+        <button class="btn btn-a4" onclick="printBill('a4')">📄 Print A4 Size</button>
+        <button class="btn btn-thermal" onclick="printBill('thermal')">🧾 Print Thermal (3-inch)</button>
+        <button class="btn btn-pdf" onclick="downloadPDF()">⬇️ Download PDF</button>
+        <button class="btn btn-back" onclick="window.location.href='/?tab=billing'">⬅️ Back to Shop</button>
+    </div>
+
+    <div id="a4-bill">
+        <div class="a4-header">
+            <div>
+                <h1>GEETANJALI BULLET</h1>
+                <p style="margin: 5px 0 0 0; font-weight: bold;">Specialist in Royal Enfield Auto Parts</p>
+                <p style="margin: 2px 0; font-size: 13px;">Mughalsarai, Uttar Pradesh, India</p>
+                <p style="margin: 2px 0;">GSTIN: <b style="color: #27ae60;">09AHAPT6900B3ZJ</b></p>
+            </div>
+            <div style="text-align: right;">
+                <h2 style="margin:0; font-size: 26px;">TAX INVOICE</h2>
+                <p style="margin-top: 10px;">
+                    <b>Invoice No:</b> {{ bill_no }}<br>
+                    <b>Date:</b> {{ items[0].formatted_date or items[0].sale_date[:10] }}<br>
+                    <b>Pay Mode:</b> {{ items[0].payment_mode }}
+                </p>
+            </div>
+        </div>
+
+        <div class="a4-info">
+            <div style="width: 50%;">
+                <h4 style="margin: 0 0 10px 0; color: #e74c3c;">Billed To:</h4>
+                <p style="margin: 4px 0; color:#7f8c8d;">Name: <b style="color:#000;">{{ items[0].customer_name or 'Cash Customer' | upper }}</b></p>
+                <p style="margin: 4px 0; color:#7f8c8d;">Mobile: <b style="color:#000;">{{ items[0].customer_mobile or 'N/A' }}</b></p>
+            </div>
+            <div style="width: 50%; text-align: right;">
+                <h4 style="margin: 0 0 10px 0; color: transparent;">Vehicle:</h4>
+                <p style="margin: 4px 0; color:#7f8c8d;">Vehicle No: 
+                    <b style="background: #f1c40f; padding: 4px 8px; border-radius: 4px; color: #000;">{{ items[0].vehicle_no or 'N/A' | upper }}</b>
+                </p>
+            </div>
+        </div>
+
+        <table class="a4-table">
+            <thead>
+                <tr>
+                    <th width="5%">S.No</th>
+                    <th width="40%">Part No. & Description</th>
+                    <th width="10%">HSN</th>
+                    <th width="10%">Qty</th>
+                    <th width="15%">MRP</th>
+                    <th width="10%">Disc %</th>
+                    <th width="10%">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set ns = namespace(grand_total=0) %}
+                {% for item in items %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><b>{{ item.part_number }}</b><br><small style="color: #555;">{{ item.name }}</small></td>
+                    <td>{{ item.hsn_code or '-' }}</td>
+                    <td style="font-weight: bold;">{{ item.qty }}</td>
+                    <td>₹{{ "%.2f"|format(item.mrp) }}</td>
+                    <td>{{ item.discount_percent }}%</td>
+                    <td style="font-weight: bold;">₹{{ "%.2f"|format(item.total_bill) }}</td>
+                </tr>
+                {% set ns.grand_total = ns.grand_total + item.total_bill %}
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px;">
+            
+            <div style="text-align: center; border: 2px dashed #34495e; padding: 15px; width: 150px; border-radius: 8px;">
+                <h4 style="margin: 0 0 10px 0; font-size: 13px; color: #34495e;">Scan to Pay</h4>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=upi%3A%2F%2Fpay%3Fpa%3D7052626218-1@okbizaxis%26pn%3DGEETANJALI%20BULLET%26am%3D{{ "%.2f"|format(ns.grand_total) }}%26cu%3DINR" alt="UPI QR">
+                <p style="margin: 8px 0 0 0; font-size: 16px; font-weight: bold; color: #e74c3c;">₹{{ "%.2f"|format(ns.grand_total) }}</p>
+            </div>
+
+            <div class="a4-total">
+                <table>
+                    <tr class="a4-grand">
+                        <td>Grand Total:</td>
+                        <td>₹{{ "%.2f"|format(ns.grand_total) }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div style="margin-top: 50px; text-align: center; color: #7f8c8d; font-size: 12px; border-top: 1px dashed #bdc3c7; padding-top: 15px;">
+            Thank you for your business! Have a safe ride.<br>
+            <i>This is a computer-generated invoice and does not require a physical signature.</i>
+        </div>
+    </div>
+
+
+    <div id="thermal-bill">
+        <div class="th-center th-header">
+            <h2>GEETANJALI BULLET</h2>
+            <p>Specialist in RE Auto Parts</p>
+            <p>Mughalsarai, UP, India</p>
+            <p>GSTIN: <b>09AHAPT6900B3ZJ</b></p>
+        </div>
+        
+        <div class="th-divider"></div>
+        
+        <div class="th-info">
+            <p><b>Inv No:</b> {{ bill_no }}</p>
+            <p><b>Date:</b> {{ items[0].formatted_date or items[0].sale_date[:10] }}</p>
+            <p><b>Mode:</b> {{ items[0].payment_mode }}</p>
+            <div class="th-divider"></div>
+            <p><b>Name:</b> {{ items[0].customer_name or 'CASH CUSTOMER' | upper }}</p>
+            {% if items[0].customer_mobile %}<p><b>Mob:</b> {{ items[0].customer_mobile }}</p>{% endif %}
+            {% if items[0].vehicle_no %}<p><b>Veh:</b> <span style="font-size:12px;">{{ items[0].vehicle_no | upper }}</span></p>{% endif %}
+        </div>
+
+        <table class="th-table">
+            <thead>
+                <tr>
+                    <th style="width: 45%;">Item</th>
+                    <th class="th-center" style="width: 15%;">Qty</th>
+                    <th class="th-right" style="width: 20%;">Rate</th>
+                    <th class="th-right" style="width: 20%;">Amt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set th_ns = namespace(g_total=0) %}
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <b>{{ item.part_number }}</b><br>
+                        <small style="color: #444;">{{ item.name }}</small>
+                    </td>
+                    <td class="th-center"><b>{{ item.qty }}</b></td>
+                    <td class="th-right">{{ "%.0f"|format(item.mrp) }}</td>
+                    <td class="th-right"><b>{{ "%.0f"|format(item.total_bill) }}</b></td>
+                </tr>
+                {% set th_ns.g_total = th_ns.g_total + item.total_bill %}
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div style="margin-top: 10px;">
+            <table style="width: 100%;">
+                <tr class="th-total">
+                    <td>TOTAL</td>
+                    <td class="th-right">₹{{ "%.2f"|format(th_ns.g_total) }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="th-center" style="margin-top: 15px;">
+            <p style="font-weight: bold; margin: 0 0 5px 0; font-size: 11px;">Scan & Pay Exact Amount</p>
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=upi%3A%2F%2Fpay%3Fpa%3D7052626218-1@okbizaxis%26pn%3DGEETANJALI%20BULLET%26am%3D{{ "%.2f"|format(th_ns.g_total) }}%26cu%3DINR" alt="UPI QR" style="width: 90px; height: 90px;">
+        </div>
+        
+        <div class="th-center" style="margin-top: 15px; font-size: 10px; line-height: 1.5;">
+            <p>Thanks for visiting Geetanjali Bullet!</p>
+            <p style="font-weight: bold;">Ride Safe 🏍️</p>
+        </div>
+    </div>
+
+
+    <script>
+        window.onload = function() {
+            document.getElementById('a4-bill').style.display = 'block';
+            document.getElementById('thermal-bill').style.display = 'none';
+        };
+
+        function printBill(type) {
+            if(type === 'a4') {
+                document.getElementById('a4-bill').style.display = 'block';
+                document.getElementById('thermal-bill').style.display = 'none';
+            } else {
+                document.getElementById('a4-bill').style.display = 'none';
+                document.getElementById('thermal-bill').style.display = 'block';
+            }
+            
+            window.print();
+        }
+
+        function downloadPDF() {
+            try {
+                if (typeof html2pdf === 'undefined') {
+                    alert("⚠️ Internet connection is required to generate the PDF. Please check your network!");
+                    return;
+                }
+
+                document.getElementById('a4-bill').style.display = 'block';
+                document.getElementById('thermal-bill').style.display = 'none';
+
+                const element = document.getElementById('a4-bill');
+                const opt = {
+                    margin:       [0.5, 0.5, 0.5, 0.5],
+                    filename:     'Invoice_{{ bill_no }}.pdf',
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2, useCORS: true }, 
+                    jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+
+                html2pdf().set(opt).from(element).save();
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GEETANJALI BULLET{% endblock %}</title>
+    
+    <style>
+        /* GLOBAL BLACK THEME SETUP */
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            background: #0a0a0a; 
+            color: #ecf0f1;
+            display: flex; 
+            flex-direction: column; /* Ab Layout Upar se Neeche chalega */
+            min-height: 100vh;
+        }
+        
+        /* 1. TOP HEADER STRIP (Black Strip + Red RE) */
+        .top-header {
+            background-color: #000000;
+            padding: 10px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #222;
+        }
+
+        /* NAYA: Left mein sirf Logo */
+        .brand-left {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .brand-left img {
+            width: 100px; 
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* NAYA: Center mein Royal Enfield */
+        .brand-center {
+            flex: 1;
+            text-align: center;
+        }
+
+        .brand-center h1 {
+            color: #cc0000; /* Royal Enfield Red */
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            margin: 0;
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        /* NAYA: Right mein Geetanjali Bullet */
+        .brand-right {
+            flex: 1;
+            display: flex;
+            justify-content: flex-end; /* Right side dhakelne ke liye */
+            align-items: center;
+        }
+
+        .brand-right h2 {
+            color: #f39c12; /* Orange color */
+            font-size: 18px;
+            letter-spacing: 1px;
+            margin: 0;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* 2. HORIZONTAL NAVBAR */
+        .navbar {
+            background: #111;
+            border-bottom: 2px solid #f39c12;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap; /* Agar menu zyada ho to adjust ho jaye */
+        }
+
+        /* Dropdown Wrapper - Ye Menu Button ko uske dropdown ke sath jodd kar rakhega */
+        .dropdown-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        
+        /* Menu Items Line mein aayenge */
+        .menu-item, .dropdown-btn { 
+            padding: 15px 20px; 
+            cursor: pointer; 
+            border-bottom: 3px solid transparent; 
+            transition: 0.3s; 
+            font-size: 15px; 
+            color: #bdc3c7;
+            background: transparent;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            outline: none;
+            font-weight: bold;
+            display: inline-block; /* Horizontal layout ke liye zaroori */
+        }
+
+        .menu-item:hover, .dropdown-btn:hover { 
+            background: #222; 
+            border-bottom: 3px solid #f39c12; 
+            color: white; 
+        }
+
+        .menu-item.active, .dropdown-btn.active-btn { 
+            background: #1a1a1a; 
+            border-bottom: 3px solid #f39c12; 
+            color: #f39c12; 
+        }
+        
+        /* Dropdown ab button ke theek neeche khulega */
+        .dropdown-container { 
+            display: none; 
+            position: absolute; /* Wrapper ke andar theek niche aayega */
+            top: 100%; /* Button jahan khatam hoga, dropdown wahi se shuru hoga */
+            left: 0;
+            background-color: #0d0d0d; 
+            min-width: 220px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.8);
+            z-index: 1000;
+            border: 1px solid #333;
+            border-top: none;
+        }
+
+        .dropdown-container .menu-item { 
+            display: block; /* Dropdown ke andar items ek ke neeche ek aayenge */
+            padding: 12px 20px; 
+            width: 100%;
+            border-bottom: 1px solid #222;
+            font-size: 14px;
+        }
+
+        .dropdown-container .menu-item:hover {
+            border-bottom: 1px solid #222; 
+            border-left: 3px solid #f39c12;
+        }
+
+        .arrow { float: right; font-size: 12px; margin-top: 3px; }
+
+        /* 3. MAIN CONTENT AREA */
+        .main-content { 
+            flex: 1; 
+            margin-left: 0; /* Sidebar hat gaya to gap ZERO */
+            padding: 30px; 
+            overflow-y: auto; 
+            background: #141414; 
+        }
+        
+        /* OVERRIDE CARD STYLES FOR DARK THEME */
+        .card { 
+            background: #1e1e1e; 
+            padding: 25px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
+            max-width: 1000px; 
+            margin: 0 auto; 
+            border: 1px solid #333;
+        }
+        
+        h3 { margin-top: 0; border-bottom: 1px solid #333; padding-bottom: 10px; color: #f39c12; }
+        
+        input, select { 
+            width: 100%; padding: 12px; margin: 10px 0; 
+            background: #2a2a2a; border: 1px solid #444; 
+            color: white; border-radius: 5px; 
+        }
+        
+        table { width: 100%; border-collapse: collapse; background: #1e1e1e; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #333; color: #ecf0f1; }
+        th { background: #2c3e50; color: #f39c12; }
+        
+        /* Extra block for child pages to add their own CSS */
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div class="brand-left">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Royal Enfield Logo">
+        </div>
+        
+        <div class="brand-center">
+            <h1>ROYAL ENFIELD</h1>
+        </div>
+
+        <div class="brand-right">
+            <h2>GEETANJALI BULLET</h2>
+        </div>
+    </header>
+
+    <nav class="navbar">
+        {% block sidebar %}
+        {% endblock %}
+    </nav>
+
+    <div class="main-content">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    {% block scripts %}
+    {% endblock %}
+
+</body>
+</html>
